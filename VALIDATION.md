@@ -26,3 +26,12 @@ Mac 当前为完整本地 ad-hoc 签名、未公证测试版，非公开发布�
 31 项测试通过；新增电脑端完整分享文字、引号/标点、大小写/不可见字符、伪装域名/损坏 URL 测试。用户提供的央视体育笔记 `6ab7cb0d0000000014002283` 实际解析并下载成功：720×1280、H.264/AAC、约41秒、5,055,465字节。媒体通过实际尺寸、音视频首秒解码校验。未导入 Cookie 或账号登录态。
 
 Mac Apple Silicon 测试 ZIP 更新为 `releases/Shipian-0.1.1-macOS-arm64.zip`。Windows仍待实机构建/验收。
+
+
+## Windows x64 构建（2026-12-02）
+
+私有仓库：[lidegui/shipian](https://github.com/lidegui/shipian)。构建源码提交：`5d8b0eec5660d43ddc9b0a464d21dd84f97e49d4`。
+
+[GitHub Actions 运行记录](https://github.com/lidegui/shipian/actions/runs/46700556471)已成功完成：Windows runner 上31项测试、独立PyInstaller组件构建、实际内置FFmpeg本地媒体运行检查、Tauri发布构建与NSIS安装包生成均通过。组件运行检查不访问视频平台，不需要账号Cookie。
+
+测试版本下载：[v0.1.1](https://github.com/lidegui/shipian/releases/tag/v0.1.1)。安装包附SHA-256校验文件。Windows安装包未签名；Windows真实用户电脑上的安装、GUI交互和平台下载仍待实机验收，不能把CI构建成功描述成全部体验已验收。

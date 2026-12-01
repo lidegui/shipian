@@ -10,6 +10,14 @@
 
 抖音访客网页解析需要系统安装 Microsoft Edge 或 Google Chrome；工具使用全新的临时上下文，不读取个人浏览器资料。Windows 通常已有 Edge；macOS 可安装 Edge 或 Chrome。不把整套 Chromium 打进安装包。
 
+## Windows 安装
+
+从本仓库的 [Releases](https://github.com/lidegui/shipian/releases) 下载 Windows x64 的 `setup.exe` 并安装。无需安装 Python 或 FFmpeg；抖音解析需要 Edge 或 Chrome。测试安装包未签名。
+
+后续修改推送到 `main` 后，GitHub Actions 会重新构建；也可在 Actions → Windows installer → Run workflow 手动启动。每次构建的安装包和 SHA-256 校验文件保存在对应运行的 Artifacts 中（保留 30 天），版本发布的文件则保存在 Releases。私有仓库的源码、构建产物和版本下载均需账号访问权限。
+
+独立 Git 仓库位于 VReader 工作区的 `tools/video-downloader/`；其远程仓库为 `https://github.com/lidegui/shipian.git`。
+
 ## 开发
 
 Node 22+、Rust/Tauri 2 编译环境、Python 3.12。主应用 VReader 无需修改。
