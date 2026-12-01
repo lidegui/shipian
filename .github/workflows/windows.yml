@@ -43,9 +43,15 @@ jobs:
       - name: Save checksums
         shell: pwsh
         run: |
+          $shipianVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
           Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe | ForEach-Object {
-            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
-            "$hash  $($_.Name)" | Set-Content -Encoding utf8NoBOM ($_.FullName + '.sha256')
+            $installerName = "Shipian_${shipianVersion}_x64-setup.exe"
+            $installerPath = Join-Path $_.DirectoryName $installerName
+            if ($_.FullName -ne $installerPath) {
+              Rename-Item -LiteralPath $_.FullName -NewName $installerName
+            }
+            $hash = (Get-FileHash -LiteralPath $installerPath -Algorithm SHA256).Hash.ToLower()
+            "$hash  $installerName" | Set-Content -Encoding utf8NoBOM ($installerPath + '.sha256')
           }
       - uses: actions/upload-artifact@v4
         with:
