@@ -58,3 +58,9 @@ PyInstaller 组件包含 Python、解析器、Playwright 驱动和 FFmpeg，但�
 - macOS 测试 ZIP 使用本地 ad-hoc 签名但未公证、Windows 默认未签名，公开发布前需补签名和实机验收。
 
 解析器参考 [yt-dlp](https://github.com/yt-dlp/yt-dlp) 与公开分享页适配，浏览器驱动使用 [Playwright](https://github.com/microsoft/playwright)。发布前随包提供第三方许可（尤其 FFmpeg 平台 wheel 的许可信息、yt-dlp、Playwright、Python），不能只按工具自己的源码许可判断整个安装包。
+
+## 宣传官网
+
+一页式官网位于 [website/](website/README.md)，包含产品演示、系统识别下载入口、FAQ 和 GitHub 反馈草稿。运行 `npm run website:dev` 本地预览；`npm run website:build` 生成可部署到自有域名的静态文件。下载与反馈地址集中在 `website/config.js`。
+
+仓库现已按作者决定公开，访客可直接从 GitHub Releases 下载 Windows 与 Mac 安装包。

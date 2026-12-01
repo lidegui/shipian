@@ -9,7 +9,9 @@
     "tauri": "tauri",
     "desktop": "tauri dev",
     "desktop:build": "tauri build",
-    "engine:bundle": "python scripts/bundle_engine.py"
+    "engine:bundle": "python scripts/bundle_engine.py",
+    "website:dev": "python3 -m http.server 1440 --bind 127.0.0.1 --directory website",
+    "website:build": "node website/scripts/build.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.9.0",
