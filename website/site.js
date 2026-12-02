@@ -4,6 +4,7 @@
   if (!config) return;
   const all = (selector) => [...document.querySelectorAll(selector)];
   const one = (selector) => document.querySelector(selector);
+  const track = (name, data) => window.shipianTrack?.(name, data);
   const ua = navigator.userAgent;
   const mobile = /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const os = mobile ? 'mobile' : /Windows/i.test(ua) ? 'windows' : /Macintosh|Mac OS X/i.test(ua) ? 'mac' : 'other';
@@ -46,6 +47,7 @@
     { at: 14600, step: 3, phase: 'complete', text: '下载成功，在文件夹中找到刚保存的视频。', target: '.demo-folder' },
   ];
   const cycleLength = 18000;
+  let demoCompleted = false;
   let frame = 0, elapsed = 0, lastTime = null, sceneIndex = -1, lastPercent = -1;
   let wantsPlayback = !reducedMotion.matches, inView = false, running = false;
   function moveCursor(target) {
@@ -57,6 +59,9 @@
   function renderScene(index) {
     sceneIndex = index;
     const scene = scenes[index];
+    if (scene.phase === 'complete' && wantsPlayback && !demoCompleted) {
+      demoCompleted = true; track('demo_cycle_complete');
+    }
     demo.dataset.step = String(scene.step);
     demo.dataset.phase = scene.phase;
     demo.dataset.complete = String(scene.phase === 'complete');
@@ -110,6 +115,7 @@
     syncPlayback();
   }
   function watch() {
+    track('demo_engaged', { action: 'watch' });
     one('#product-demo').scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'center' });
     // Respect reduced-motion preference: explicit play shows the key states without tweening.
     if (reducedMotion.matches) { selectStep(2); return; }
@@ -128,11 +134,15 @@
   one('#watch-demo').addEventListener('click', watch);
   one('#watch-again').addEventListener('click', watch);
   replay.addEventListener('click', () => {
+    track('demo_engaged', { action: wantsPlayback ? 'pause' : 'play' });
     if (wantsPlayback) { wantsPlayback = false; updateControl(); syncPlayback(); }
     else if (reducedMotion.matches) selectStep((Number(demo.dataset.step) + 1) % 4);
     else play();
   });
-  all('[data-demo-step]').forEach(el => el.addEventListener('click', () => selectStep(Number(el.dataset.demoStep))));
+  all('[data-demo-step]').forEach(el => el.addEventListener('click', () => {
+    track('demo_engaged', { action: 'select-step', step: Number(el.dataset.demoStep) });
+    selectStep(Number(el.dataset.demoStep));
+  }));
   document.addEventListener('visibilitychange', syncPlayback);
   new IntersectionObserver(entries => {
     inView = entries[0].isIntersecting;
@@ -147,7 +157,15 @@
 
   let opener;
   function openDialog(dialog, button) { opener = button; dialog.showModal(); }
-  all('[data-feedback]').forEach(el => el.addEventListener('click', () => openDialog(one('#feedback-dialog'), el)));
+  all('[data-feedback]').forEach(el => el.addEventListener('click', () => {
+    track('feedback_open', { placement: el.dataset.placement || 'faq' });
+    openDialog(one('#feedback-dialog'), el);
+  }));
+  all('[data-contact]').forEach(el => el.addEventListener('click', () => {
+    track('contact_open', { placement: el.dataset.placement });
+    openDialog(one('#contact-dialog'), el);
+  }));
+  one('#save-wechat-qr').addEventListener('click', () => track('wechat_qr_download'));
   one('#privacy-button').addEventListener('click', e => openDialog(one('#privacy-dialog'), e.currentTarget));
   all('[data-close-dialog]').forEach(el => el.addEventListener('click', () => el.closest('dialog').close()));
   all('dialog').forEach(dialog => {
@@ -157,6 +175,7 @@
       if (e.target === dialog && (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)) dialog.close();
     });
   });
+  one('#manual-feedback-link').addEventListener('click', () => track('feedback_draft_open', { kind: one('#feedback-kind').value }));
   const form = one('#feedback-form');
   const description = one('#feedback-description');
   function feedback() {
@@ -193,6 +212,7 @@
       manualFeedback(data, '内容较长，无法可靠放进链接。请复制下方完整内容，打开反馈草稿后粘贴。');
       return;
     }
+    track('feedback_draft_open', { kind: one('#feedback-kind').value });
     window.open(url.href, '_blank', 'noopener,noreferrer');
     one('#feedback-status').textContent = '已请求打开 GitHub 草稿页，请在新页面确认提交。若浏览器阻止弹窗，可复制反馈内容后打开页脚的 GitHub。';
   });
@@ -201,8 +221,10 @@
     const data = feedback();
     try {
       await navigator.clipboard.writeText(`${data.title}\n\n${data.body}`);
+      track('feedback_copy', { kind: one('#feedback-kind').value, result: 'copied' });
       one('#feedback-status').textContent = '反馈内容已复制。';
     } catch {
+      track('feedback_copy', { kind: one('#feedback-kind').value, result: 'manual' });
       manualFeedback(data, '浏览器未允许复制。已选中下方完整内容，请手动复制。');
     }
   });

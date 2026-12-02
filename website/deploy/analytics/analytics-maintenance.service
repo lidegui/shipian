@@ -1,0 +1,9 @@
+[Unit]
+Description=Web analytics retention and database backup
+After=docker.service
+Requires=docker.service
+[Service]
+Type=oneshot
+ExecStart=/srv/apps/analytics/maintenance.sh
+User=root
+UMask=0077

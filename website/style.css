@@ -72,3 +72,14 @@
 @media(max-width:1100px){.demo-result-found{font-size:8px;top:7px;right:7px}}
 @media(max-width:520px){.app-body{min-height:447px}.demo-success{left:28px;right:28px;bottom:51px;padding:10px;gap:8px}.demo-success strong{font-size:11px}.demo-success>div>span{font-size:9px}.demo-result-found{display:none}.demo-narration{gap:8px;min-height:54px}.demo-narration>p{font-size:12px}.demo-controls{gap:8px}.demo-steps{gap:4px}.demo-steps>span{width:5px}.demo-steps>button{font-size:12px}.demo-replay{width:28px;height:28px}.demo-quality-menu{right:-28px}.demo-cursor{width:22px;height:28px}}
 @media(prefers-reduced-motion:reduce){.demo-cursor{display:none}.demo-spinner{animation:none}.demo-share-content,.demo-paste-badge,.demo-quality-menu,.demo-success{animation:none!important;transition:none!important}}
+.contact-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px;flex-shrink:0}
+.contact-actions .button-quiet{font-size:13px;color:#9db291}
+.contact-description{text-align:center;font-size:16px;line-height:1.85;color:#9fb491;margin:22px 0 20px}
+.wechat-qr-frame{width:min(320px,100%);margin:auto;background:white;border-radius:14px;border:1px solid #b8d2a6;overflow:hidden;box-shadow:0 0 0 6px #9fc47f0c}
+.wechat-qr-frame img{display:block;width:100%;height:auto;filter:grayscale(1) sepia(.3) hue-rotate(65deg) saturate(1.2)}
+.contact-hint{font-size:13px;text-align:center;color:#91a781;margin:18px 0}
+.contact-save{display:flex;width:min(320px,100%);margin:auto;font-size:14px}
+@media(max-width:520px){.contact-actions{width:100%;max-width:320px}.site-footer>div{flex-wrap:wrap;row-gap:10px}.contact-description{font-size:15px}.contact-hint{font-size:12px}.wechat-qr-frame,.contact-save{max-width:280px}}
+#contact-dialog .wechat-qr-frame,#contact-dialog .contact-save{max-width:280px}
+#contact-dialog .contact-description{margin:16px 0;font-size:15px}
+#contact-dialog .contact-hint{margin:14px 0}

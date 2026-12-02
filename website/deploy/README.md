@@ -17,7 +17,7 @@
 | 拾片路由 | /etc/caddy/routes.d/shipian.caddy |
 | 公网网关日志 | /var/log/caddy/public-ip-access.log |
 
-当前发布版本 `20261202-demo-v2`，增加自动循环演示和画质选择过程；上一版 `20261202-7499da4` 保留用于回滚。日志按 10 MiB 滚动，保留 5 份。
+当前发布版本 `20261202-growth-v1.1`，增加微信联系入口和自托管匿名统计；上一版 `20261202-demo-v2` 保留用于回滚。日志按 10 MiB 滚动，保留 5 份。
 
 后续项目使用 `/srv/apps/<项目名>/` 和独立路由文件。IP 阶段按 `/<项目名>/` 分流；备案后添加域名站点配置和 HTTPS。动态应用使用独立 systemd 服务或 Compose 项目，仅监听本地地址，再由 Caddy 转发。不要用新项目的配置覆盖主 Caddyfile 或既有站点。
 
@@ -48,3 +48,5 @@
 如果修改路由配置，先执行 `sudo caddy validate --config /etc/caddy/Caddyfile`，通过后再执行 `sudo systemctl reload caddy`。
 
 安装包继续由 GitHub Releases 提供，服务器只托管轻量静态官网。当前为 HTTP 访问；域名接入后配置 HTTPS。HTTP 下浏览器可能禁用自动复制，反馈框已提供完整文本供手动复制。
+
+运营统计独立放在 `/srv/apps/analytics/`，通过 SSH 通道访问后台，公网仅开放采集接口。见 [统计后台说明](analytics/README.md)。

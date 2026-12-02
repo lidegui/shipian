@@ -1,0 +1,23 @@
+# Only the tracker and collection API are public. Dashboard stays on loopback.
+@analyticsScript {
+    path /telemetry/script.js
+    method GET HEAD
+}
+handle @analyticsScript {
+    rewrite * /script.js
+    reverse_proxy 127.0.0.1:3001
+}
+@analyticsCollect {
+    path /telemetry/api/send
+    method POST
+    header Origin http://1.15.67.220
+}
+handle @analyticsCollect {
+    request_body {
+        max_size 16KB
+    }
+    rewrite * /api/send
+    reverse_proxy 127.0.0.1:3001 {
+        header_up X-Real-IP {remote_host}
+    }
+}
