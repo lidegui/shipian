@@ -30,60 +30,120 @@
 
   const demo = one('#demo');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let timer, running = false, progress = 0;
   const replay = one('#demo-replay');
-  function stop() {
-    clearTimeout(timer);
-    running = false;
-    replay.setAttribute('aria-label', '重播演示');
-    replay.querySelector('use').setAttribute('href', '#i-replay');
+  const cursor = one('.demo-cursor');
+  // A single timeline owns playback. Manual step selection never restarts on scroll/focus.
+  const scenes = [
+    { at: 0, step: 0, phase: 'empty', text: '复制平台分享文字，直接粘贴进来。', target: '#demo-share' },
+    { at: 700, step: 0, phase: 'pasted', text: '标题、口令不用删，整段粘贴就可以。', target: '#demo-share' },
+    { at: 2700, step: 1, phase: 'parsing', text: '点击解析，自动识别文字中的视频链接。', target: '#demo-parse-label' },
+    { at: 4400, step: 1, phase: 'parsed', text: '找到视频，标题、时长和可用画质一起显示。', target: '.demo-video' },
+    { at: 6200, step: 2, phase: 'quality-open', text: '展开清晰度，看看视频提供了哪些档位。', target: '#demo-quality-select' },
+    { at: 7500, step: 2, phase: 'quality-pick', text: '选择 1080p 高清，保留更多画面细节。', target: '#demo-quality-hd' },
+    { at: 8800, step: 2, phase: 'quality-selected', text: '1080p 已选好，接下来保存到本地。', target: '#demo-quality-select' },
+    { at: 10200, step: 3, phase: 'download-click', text: '点击下载，把选好的高清视频保存下来。', target: '#demo-download-label' },
+    { at: 10900, step: 3, phase: 'downloading', text: '点击下载，视频直接保存到你的电脑。', target: '#demo-download-label' },
+    { at: 14600, step: 3, phase: 'complete', text: '下载成功，在文件夹中找到刚保存的视频。', target: '.demo-folder' },
+  ];
+  const cycleLength = 18000;
+  let frame = 0, elapsed = 0, lastTime = null, sceneIndex = -1, lastPercent = -1;
+  let wantsPlayback = !reducedMotion.matches, inView = false, running = false;
+  function moveCursor(target) {
+    const anchor = one(target).getBoundingClientRect();
+    const body = one('.app-body').getBoundingClientRect();
+    cursor.style.left = `${anchor.left - body.left + anchor.width * .72}px`;
+    cursor.style.top = `${anchor.top - body.top + anchor.height * .64}px`;
   }
-  function setStep(step) {
-    demo.dataset.step = String(step);
-    demo.dataset.complete = 'false';
-    all('[data-demo-step]').forEach(el => el.setAttribute('aria-pressed', String(Number(el.dataset.demoStep) === step)));
-    one('#demo-progress-fill').style.width = '0%';
-    one('#demo-percent').textContent = '0%';
-    one('#demo-progress-text').textContent = '正在保存到本地';
+  function renderScene(index) {
+    sceneIndex = index;
+    const scene = scenes[index];
+    demo.dataset.step = String(scene.step);
+    demo.dataset.phase = scene.phase;
+    demo.dataset.complete = String(scene.phase === 'complete');
+    all('[data-demo-step]').forEach(el => el.setAttribute('aria-pressed', String(Number(el.dataset.demoStep) === scene.step)));
+    one('#demo-narration').textContent = scene.text;
+    one('#demo-parse-text').textContent = scene.phase === 'parsing' ? '正在解析' : scene.step > 0 ? '重新解析' : '解析视频';
+    one('#demo-quality-value').textContent = index >= 6 ? '1920 × 1080 · H.264' : '1280 × 720 · H.264';
+    one('#demo-progress-text').textContent = scene.phase === 'complete' ? '已保存到本地' : '正在下载城市漫游.mp4';
+    moveCursor(scene.target);
   }
-  function finish() {
-    demo.dataset.complete = 'true';
-    one('#demo-progress-fill').style.width = '100%';
-    one('#demo-percent').textContent = '100%';
-    one('#demo-progress-text').textContent = '已保存，可以在文件夹中查看';
-    stop();
+  function render(time) {
+    let index = scenes.length - 1;
+    while (index > 0 && time < scenes[index].at) index--;
+    if (index !== sceneIndex) renderScene(index);
+    const percent = time < 10900 ? 0 : time >= 14600 ? 100 : Math.min(99, Math.floor((time - 10900) / 3700 * 100));
+    if (percent !== lastPercent) {
+      lastPercent = percent;
+      one('#demo-progress-fill').style.width = `${percent}%`;
+      one('#demo-percent').textContent = `${percent}%`;
+    }
   }
-  function showProgress() {
-    progress += 4;
-    one('#demo-progress-fill').style.width = `${progress}%`;
-    one('#demo-percent').textContent = `${progress}%`;
-    if (progress >= 100) finish();
-    else timer = setTimeout(showProgress, 90);
+  function updateControl() {
+    const label = reducedMotion.matches ? '查看下一步演示' : wantsPlayback ? '暂停自动演示' : '自动播放演示';
+    replay.setAttribute('aria-label', label);
+    replay.title = label;
+    replay.querySelector('use').setAttribute('href', wantsPlayback ? '#i-pause' : '#i-play');
+    one('#demo-auto-status').textContent = wantsPlayback ? '自动演示' : '手动查看';
+  }
+  function tick(now) {
+    if (!running) return;
+    if (lastTime !== null) elapsed = (elapsed + now - lastTime) % cycleLength;
+    lastTime = now;
+    render(elapsed);
+    frame = requestAnimationFrame(tick);
+  }
+  function syncPlayback() {
+    const shouldRun = wantsPlayback && inView && !document.hidden;
+    if (shouldRun === running) return;
+    running = shouldRun;
+    cancelAnimationFrame(frame);
+    lastTime = null;
+    if (running) frame = requestAnimationFrame(tick);
   }
   function play() {
-    stop();
-    if (reducedMotion.matches) { setStep(2); finish(); return; }
-    running = true;
-    replay.setAttribute('aria-label', '暂停演示');
-    replay.querySelector('use').setAttribute('href', '#i-pause');
-    setStep(0);
-    timer = setTimeout(() => {
-      setStep(1);
-      timer = setTimeout(() => { setStep(2); progress = 0; showProgress(); }, 1600);
-    }, 1200);
+    wantsPlayback = true;
+    elapsed = 0;
+    lastTime = null;
+    sceneIndex = -1;
+    render(0);
+    updateControl();
+    syncPlayback();
   }
   function watch() {
     one('#product-demo').scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'center' });
+    // Respect reduced-motion preference: explicit play shows the key states without tweening.
+    if (reducedMotion.matches) { selectStep(2); return; }
     play();
+  }
+  function selectStep(step) {
+    wantsPlayback = false;
+    const index = [1, 3, 5, 9][step];
+    elapsed = scenes[index].at;
+    sceneIndex = -1;
+    render(elapsed);
+    one('#demo-announcement').textContent = `已暂停自动演示。${scenes[index].text}`;
+    updateControl();
+    syncPlayback();
   }
   one('#watch-demo').addEventListener('click', watch);
   one('#watch-again').addEventListener('click', watch);
-  replay.addEventListener('click', () => running ? stop() : play());
-  all('[data-demo-step]').forEach(el => el.addEventListener('click', () => {
-    stop(); setStep(Number(el.dataset.demoStep));
-    if (el.dataset.demoStep === '2') finish();
-  }));
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  replay.addEventListener('click', () => {
+    if (wantsPlayback) { wantsPlayback = false; updateControl(); syncPlayback(); }
+    else if (reducedMotion.matches) selectStep((Number(demo.dataset.step) + 1) % 4);
+    else play();
+  });
+  all('[data-demo-step]').forEach(el => el.addEventListener('click', () => selectStep(Number(el.dataset.demoStep))));
+  document.addEventListener('visibilitychange', syncPlayback);
+  new IntersectionObserver(entries => {
+    inView = entries[0].isIntersecting;
+    syncPlayback();
+  }, { threshold: .15 }).observe(demo);
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) selectStep(2);
+  });
+  window.addEventListener('resize', () => moveCursor(scenes[sceneIndex].target));
+  if (reducedMotion.matches) selectStep(2);
+  else { render(0); updateControl(); }
 
   let opener;
   function openDialog(dialog, button) { opener = button; dialog.showModal(); }
